@@ -24,7 +24,8 @@
 
 <h3>Menu</h3>
 
-<a href="/admin/level/create">➕ Buat Level Baru + Semua Konten</a>
+<a href="/admin/level/create">➕ Buat QR dengan level pilihan</a>
+<a href="{{ route('admin.level.index') }}">📚 Kelola Level & Konten</a>
 
 </body>
 </html>

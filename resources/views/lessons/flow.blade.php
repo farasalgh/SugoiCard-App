@@ -16,8 +16,8 @@
 
             <div class="w-full h-[260px] relative overflow-hidden bg-transparent"
                 style="background-image: url('/assets/static/bg3.gif');
-                                                                                                                                                                                                                                        background-size: cover;
-                                                                                                                                                                                                                                        background-position: center;">
+                                                                                                                                                                                                                                            background-size: cover;
+                                                                                                                                                                                                                                            background-position: center;">
 
 
                 <div class="absolute z-999999 top-6 left-4 right-4">
@@ -37,7 +37,7 @@
                     @php $letter = $lesson->letters->first(); @endphp
 
                     <img src="/assets/mascot/ikan.gif" onclick="playAudio('letters', '{{ $letter->audio_path }}')"
-                        class="w-[130px] -ml-24 relative bottom-16 h-auto drop-shadow-md active:scale-95 transition">
+                        class="w-[330px] -ml-24 relative bottom-16 h-auto drop-shadow-md active:scale-95 transition">
 
 
 
@@ -78,7 +78,7 @@
                         <div class="bg-white/20 backdrop-blur-md p-3 rounded-2xl shadow-sm border border-white/10">
 
                             <div class="w-full rounded-lg overflow-hidden">
-                                <img src="/assets/images/words/{{ $w->image }}" class="w-full object-cover"
+                                <img src="{{ asset($w->image) }}" class="w-full object-cover"
                                     style="aspect-ratio: 1/1; max-height: 130px;">
                             </div>
 
@@ -119,7 +119,7 @@
 
                     <button onclick="goToPractice()"
                         class="w-full bg-[#0077B6] hover:bg-[#00B4D8] active:scale-95 
-                                                                                                                                                                                                                        text-white px-6 py-3 rounded-2xl text-xl font-bold shadow-md">
+                                                                                                                                                                                                                            text-white px-6 py-3 rounded-2xl text-xl font-bold shadow-md">
                         Mulai Latihan
                     </button>
 
@@ -134,8 +134,8 @@
             <!-- ====== TOP AREA (Maskot + Progress) ====== -->
             <div class="w-full h-[260px] relative overflow-hidden"
                 style="background-image: url('/assets/static/bg3.gif');
-                                                                                        background-size: cover;
-                                                                                                                                    background-position: center;">
+                                                                                            background-size: cover;
+                                                                                                                                        background-position: center;">
 
                 <!-- PROGRESS -->
                 <div class="absolute z-50 top-6 left-4 right-4">
@@ -155,13 +155,12 @@
                     @php $wordAudio = $lesson->words->first()->audio ?? null; @endphp
 
                     <img src="/assets/mascot/ikan.gif" onclick="playAudio('words', '{{ $wordAudio }}')"
-                        class="w-[130px] -ml-24 relative bottom-16 h-auto drop-shadow-md active:scale-95 transition cursor-pointer">
+                        class="w-[330px] -ml-24 relative bottom-16 h-auto drop-shadow-md active:scale-95 transition cursor-pointer">
 
 
                     <div class="flex absolute bottom-60 left-[178px] gap-4 px-6 pt-6">
                         <div class="bubble-ocean px-5 py-3">
-                            <img src="{{ asset('assets/images/words/' . ($lesson->image ?? 'default.png')) }}"
-                                class="w-22 h-22 object-contain drop-shadow-sm">
+                            <img src="{{ asset($lesson->image) }}" class="w-22 h-22 object-contain drop-shadow-sm">
                         </div>
                     </div>
 
@@ -185,17 +184,17 @@
 
                 <div id="dropzone"
                     class="w-full min-h-[72px] mb-4
-                                                                                                                       bg-white/20 backdrop-blur-md 
-                                                                                                                       border border-white/20 rounded-xl 
-                                                                                                                       flex items-center flex-wrap gap-3 px-3 py-2">
+                                                                                                                           bg-white/20 backdrop-blur-md 
+                                                                                                                           border border-white/20 rounded-xl 
+                                                                                                                           flex items-center flex-wrap gap-3 px-3 py-2">
                 </div>
 
 
                 <div class="grid grid-cols-4 gap-3 mt-6">
                     @foreach($choices as $char)
                         <div class="letter bg-white/20 backdrop-blur-md border border-white/20
-                                                                                                                                                                    text-white font-bold rounded-xl shadow p-3 text-center text-xl
-                                                                                                                                                                    cursor-pointer select-none active:scale-95 transition"
+                                                                                                                                                                            text-white font-bold rounded-xl shadow p-3 text-center text-xl
+                                                                                                                                                                            cursor-pointer select-none active:scale-95 transition"
                             data-kana="{{ $char }}"
                             onclick="playAudio('letters', '{{ $romajiMap[$char] ?? '' }}'); selectLetter(this)">
                             {{ $char }}
@@ -209,12 +208,12 @@
             <!-- ====== FIXED BOTTOM BUTTON (NO MORE WHITE GAP) ====== -->
             <div
                 class="fixed bottom-0 left-0 right-0 px-6 py-4 
-                                                                                                                                    bg-[#03045E]/90 backdrop-blur-xl
-                                                                                                                                    border-t border-blue-900/40 shadow-lg z-50">
+                                                                                                                                        bg-[#03045E]/90 backdrop-blur-xl
+                                                                                                                                        border-t border-blue-900/40 shadow-lg z-50">
 
                 <button onclick="checkAnswer()"
                     class="w-full bg-[#0077B6] hover:bg-[#00B4D8] active:scale-95 
-                                                                                                                                           text-white px-6 py-3 rounded-2xl text-xl font-bold shadow-md">
+                                                                                                                                               text-white px-6 py-3 rounded-2xl text-xl font-bold shadow-md">
                     Simpan Jawaban
                 </button>
             </div>
@@ -223,8 +222,8 @@
 
 
         <div id="bottom-popup" class="fixed bottom-0 left-0 w-full 
-                                                shadow-[0_-4px_20px_rgba(0,0,0,0.25)]
-                                                px-6 py-5 rounded-t-3xl z-50 hidden text-white"
+                                                    shadow-[0_-4px_20px_rgba(0,0,0,0.25)]
+                                                    px-6 py-5 rounded-t-3xl z-50 hidden text-white"
             style="background: linear-gradient(180deg, #0077b6 75%, #00b4d8 100%);">
 
             <div class="flex items-center gap-4">
@@ -247,9 +246,9 @@
                 <input type="hidden" name="index" value="{{ $index }}">
 
                 <button class="w-full text-white px-6 py-3 rounded-2xl 
-                                                               text-xl font-bold shadow-lg active:scale-95 transition"
+                                                                   text-xl font-bold shadow-lg active:scale-95 transition"
                     style="background: rgba(255,255,255,0.15);
-                                                               backdrop-filter: blur(10px);">
+                                                                   backdrop-filter: blur(10px);">
                     Lanjutkan →
                 </button>
             </form>
@@ -265,15 +264,13 @@
 
             let selected = [];
 
-            function playAudio(type, fileName) {
-                if (!fileName) return;
+            function playAudio(type, fullPath) {
+                if (!fullPath) return;
 
-                // Hapus .mp3 atau .aac jika ada
-                fileName = fileName.replace(/\.(aac|mp3)$/i, '');
-
-                const audio = new Audio(`/assets/audio/${type}/${fileName}.aac`);
+                const audio = new Audio(`/${fullPath}`);
                 audio.play();
             }
+
 
 
 
@@ -288,13 +285,13 @@
 
                 // Style card dropzone
                 item.className = `
-                                                                                                    drop-letter
-                                                                                                    bg-white text-blue-900 font-bold
-                                                                                                    border border-blue-200 shadow-md rounded-xl
-                                                                                                    px-3 py-2 text-xl
-                                                                                                    cursor-pointer select-none
-                                                                                                    active:scale-95 transition
-                                                                                                `;
+                                                                                                        drop-letter
+                                                                                                        bg-white text-blue-900 font-bold
+                                                                                                        border border-blue-200 shadow-md rounded-xl
+                                                                                                        px-3 py-2 text-xl
+                                                                                                        cursor-pointer select-none
+                                                                                                        active:scale-95 transition
+                                                                                                    `;
 
                 dropzone.appendChild(item);
 

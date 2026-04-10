@@ -1,202 +1,199 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container mt-4">
+<div class="max-w-5xl mx-auto mt-6">
 
-    <h2>Edit Level: {{ $level->name }}</h2>
+    <h2 class="text-2xl font-bold mb-4">Edit Level: {{ $level->name }}</h2>
 
+    {{-- SUCCESS & ERROR --}}
     @if(session('success'))
-        <div class="alert alert-success mt-2">{{ session('success') }}</div>
+        <div class="p-3 mb-4 bg-green-500 text-white rounded">{{ session('success') }}</div>
     @endif
 
     @if(session('error'))
-        <div class="alert alert-danger mt-2">{{ session('error') }}</div>
+        <div class="p-3 mb-4 bg-red-500 text-white rounded">{{ session('error') }}</div>
     @endif
 
-    {{-- ========================================= --}}
-    {{-- FORM UPDATE BASIC LEVEL --}}
-    {{-- ========================================= --}}
-    <form action="{{ route('admin.level.update', $level->id) }}" method="POST" enctype="multipart/form-data" class="mb-5">
+    <form action="{{ route('admin.level.update', $level->id) }}" 
+          method="POST" 
+          enctype="multipart/form-data"
+          class="space-y-6">
         @csrf
         @method('PUT')
 
-        <div class="mb-3">
-            <label class="form-label">Nama Level</label>
-            <input type="text" name="name" class="form-control" value="{{ $level->name }}" required>
+        {{-- ===================================== --}}
+        {{--        BASIC LEVEL INFO --}}
+        {{-- ===================================== --}}
+        <div class="bg-white p-4 rounded shadow">
+            <label class="font-semibold">Nama Level</label>
+            <input type="text" name="name" 
+                   class="w-full mt-1 p-2 border rounded" 
+                   value="{{ $level->name }}" required>
+
+            <label class="font-semibold mt-3 block">Order</label>
+            <input type="number" name="order" 
+                   class="w-full mt-1 p-2 border rounded" 
+                   value="{{ $level->order }}" required>
         </div>
 
-        <div class="mb-3">
-            <label class="form-label">Order</label>
-            <input type="number" name="order" class="form-control" value="{{ $level->order }}" required>
-        </div>
 
-        <h4 class="mt-5">Huruf dalam Level Ini</h4>
-        <hr>
+        {{-- ===================================== --}}
+        {{--     LOOP HURUF EXISTING --}}
+        {{-- ===================================== --}}
+        <h3 class="text-xl font-semibold mt-6">Huruf di Level Ini</h3>
 
-        {{-- ========================================= --}}
-        {{-- LOOP SEMUA HURUF EXISTING --}}
-        {{-- ========================================= --}}
         @foreach ($level->lessons as $lesson)
             @php
                 $letter = $lesson->letters->first();
             @endphp
 
-            <div class="border rounded p-3 mb-4 bg-light">
-                <h5>Huruf: {{ $letter->romaji }} (ID: {{ $letter->id }})</h5>
+            <div class="bg-gray-50 border rounded p-4 shadow">
 
+                <h4 class="font-bold text-lg mb-2">{{ strtoupper($letter->romaji) }}</h4>
                 <input type="hidden" name="letters[{{ $letter->id }}][romaji]" value="{{ $letter->romaji }}">
 
-                <div class="mb-2">
-                    <label>Kana</label>
-                    <input type="text" class="form-control" 
-                        name="letters[{{ $letter->id }}][kana]" 
-                        value="{{ $letter->kana }}" required>
-                </div>
+                {{-- KANA --}}
+                <label class="font-medium">Kana</label>
+                <input type="text" 
+                       name="letters[{{ $letter->id }}][kana]"
+                       class="w-full mt-1 p-2 border rounded"
+                       value="{{ $letter->kana }}" required>
 
-                <div class="mb-2">
-                    <label>Gambar Lama</label><br>
-                    <img src="{{ asset($letter->image_path) }}" width="80">
-                </div>
+                {{-- IMAGE --}}
+                <p class="mt-3 font-medium">Gambar Lama:</p>
+                <img src="{{ asset($letter->image_path) }}" class="w-20 rounded">
 
-                <div class="mb-2">
-                    <label>Ganti Gambar (opsional)</label>
-                    <input type="file" class="form-control" 
-                           name="letters[{{ $letter->id }}][image]">
-                </div>
+                <label class="font-medium mt-2 block">Ganti Gambar</label>
+                <input type="file" name="letters[{{ $letter->id }}][image]" 
+                       class="block w-full p-2 border rounded">
 
-                <div class="mb-2">
-                    <label>Audio Lama</label><br>
-                    <audio controls src="{{ asset($letter->audio_path) }}"></audio>
-                </div>
+                {{-- AUDIO --}}
+                <p class="mt-3 font-medium">Audio Lama:</p>
+                <audio controls src="{{ asset($letter->audio_path) }}" class="mt-1"></audio>
 
-                <div class="mb-2">
-                    <label>Ganti Audio (opsional)</label>
-                    <input type="file" class="form-control"
-                           name="letters[{{ $letter->id }}][audio]">
-                </div>
+                <label class="font-medium mt-2 block">Ganti Audio</label>
+                <input type="file" name="letters[{{ $letter->id }}][audio]" 
+                       class="block w-full p-2 border rounded">
 
-                <h6 class="mt-3">Daftar Kata:</h6>
 
-                {{-- ========================= --}}
-                {{-- LOOP WORDS IN THIS LETTER --}}
-                {{-- ========================= --}}
+                {{-- ================================================= --}}
+                {{--       WORDS LIST FOR THIS LETTER --}}
+                {{-- ================================================= --}}
+                <h5 class="font-semibold mt-4">Daftar Kata</h5>
+
                 @foreach ($lesson->words as $word)
-                    <div class="border p-2 mb-3">
-                        <strong>Kata ID: {{ $word->id }}</strong>
+                    <div class="border p-3 rounded bg-white mt-3">
 
-                        <div class="mb-1">
-                            <label>Romaji</label>
-                            <input type="text" class="form-control"
-                                name="letters[{{ $letter->id }}][words][{{ $word->id }}][romaji]"
-                                value="{{ $word->word_romaji }}">
-                        </div>
+                        <p class="font-medium">Kata ID: {{ $word->id }}</p>
 
-                        <div class="mb-1">
-                            <label>Kana</label>
-                            <input type="text" class="form-control"
-                                name="letters[{{ $letter->id }}][words][{{ $word->id }}][kana]"
-                                value="{{ $word->word_kana }}">
-                        </div>
+                        <label>Romaji</label>
+                        <input type="text"
+                               name="letters[{{ $letter->id }}][words][{{ $word->id }}][romaji]"
+                               class="w-full mt-1 p-2 border rounded"
+                               value="{{ $word->word_romaji }}">
 
-                        <div class="mb-1">
-                            <label>Meaning</label>
-                            <input type="text" class="form-control"
-                                name="letters[{{ $letter->id }}][words][{{ $word->id }}][meaning]"
-                                value="{{ $word->meaning }}">
-                        </div>
+                        <label class="mt-2 block">Kana</label>
+                        <input type="text"
+                               name="letters[{{ $letter->id }}][words][{{ $word->id }}][kana]"
+                               class="w-full mt-1 p-2 border rounded"
+                               value="{{ $word->word_kana }}">
 
-                        <label>Gambar Lama</label><br>
-                        <img src="{{ asset($word->image) }}" width="80">
+                        <label class="mt-2 block">Meaning</label>
+                        <input type="text"
+                               name="letters[{{ $letter->id }}][words][{{ $word->id }}][meaning]"
+                               class="w-full mt-1 p-2 border rounded"
+                               value="{{ $word->meaning }}">
 
-                        <div class="mb-2">
-                            <label>Ganti Gambar</label>
-                            <input type="file" class="form-control"
-                                name="letters[{{ $letter->id }}][words][{{ $word->id }}][image]">
-                        </div>
+                        {{-- OLD IMAGE --}}
+                        <p class="mt-3 font-medium">Gambar Lama</p>
+                        <img src="{{ asset($word->image) }}" class="w-20">
 
-                        <label>Audio Lama</label><br>
+                        <input type="file" 
+                               name="letters[{{ $letter->id }}][words][{{ $word->id }}][image]"
+                               class="mt-2 w-full p-2 border rounded">
+
+                        {{-- OLD AUDIO --}}
+                        <p class="mt-3 font-medium">Audio Lama</p>
                         <audio controls src="{{ asset($word->audio) }}"></audio>
 
-                        <div class="mb-2">
-                            <label>Ganti Audio</label>
-                            <input type="file" class="form-control"
-                                name="letters[{{ $letter->id }}][words][{{ $word->id }}][audio]">
-                        </div>
+                        <input type="file"
+                               name="letters[{{ $letter->id }}][words][{{ $word->id }}][audio]"
+                               class="mt-2 w-full p-2 border rounded">
                     </div>
                 @endforeach
 
-                {{-- ========================================= --}}
-                {{-- TAMBAH WORD BARU UNTUK LETTER INI --}}
-                {{-- ========================================= --}}
-                <div class="mt-3">
-                    <h6>Tambah Kata Baru</h6>
 
-                    <div class="mb-1">
-                        <label>Romaji</label>
-                        <input type="text" class="form-control"
-                            name="letters[{{ $letter->id }}][words][new][romaji]">
-                    </div>
+                {{-- ================================================= --}}
+                {{--     ADD NEW WORD FOR THIS LETTER --}}
+                {{-- ================================================= --}}
+                <div class="mt-5 bg-white p-3 rounded border">
+                    <h6 class="font-semibold mb-2">Tambah Kata Baru</h6>
 
-                    <div class="mb-1">
-                        <label>Kana</label>
-                        <input type="text" class="form-control"
-                            name="letters[{{ $letter->id }}][words][new][kana]">
-                    </div>
+                    <label>Romaji</label>
+                    <input type="text" 
+                           name="letters[{{ $letter->id }}][words][new][romaji]"
+                           class="w-full mt-1 p-2 border rounded">
 
-                    <div class="mb-1">
-                        <label>Meaning</label>
-                        <input type="text" class="form-control"
-                            name="letters[{{ $letter->id }}][words][new][meaning]">
-                    </div>
+                    <label class="mt-2 block">Kana</label>
+                    <input type="text" 
+                           name="letters[{{ $letter->id }}][words][new][kana]"
+                           class="w-full mt-1 p-2 border rounded">
 
-                    <div class="mb-1">
-                        <label>Gambar</label>
-                        <input type="file" class="form-control"
-                            name="letters[{{ $letter->id }}][words][new][image]">
-                    </div>
+                    <label class="mt-2 block">Meaning</label>
+                    <input type="text" 
+                           name="letters[{{ $letter->id }}][words][new][meaning]"
+                           class="w-full mt-1 p-2 border rounded">
 
-                    <div class="mb-1">
-                        <label>Audio</label>
-                        <input type="file" class="form-control"
-                            name="letters[{{ $letter->id }}][words][new][audio]">
-                    </div>
+                    <label class="mt-2 block">Gambar</label>
+                    <input type="file" 
+                           name="letters[{{ $letter->id }}][words][new][image]"
+                           class="w-full p-2 border rounded">
+
+                    <label class="mt-2 block">Audio</label>
+                    <input type="file" 
+                           name="letters[{{ $letter->id }}][words][new][audio]"
+                           class="w-full p-2 border rounded">
                 </div>
 
             </div>
         @endforeach
 
-        <hr>
 
-        {{-- ===================================================== --}}
-        {{--              TAMBAH LETTER BARU                       --}}
-        {{-- ===================================================== --}}
-        <h4 class="mt-4">Tambah Huruf Baru</h4>
 
-        <div class="border rounded p-3 bg-white">
+        {{-- ========================================================= --}}
+        {{--                ADD NEW LETTER --}}
+        {{-- ========================================================= --}}
+        <h3 class="text-xl font-semibold mt-8">Tambah Huruf Baru</h3>
 
-            <div class="mb-2">
-                <label>Romaji</label>
-                <input type="text" class="form-control" name="letters[new][romaji]">
-            </div>
+        <div class="bg-white border p-4 rounded shadow">
 
-            <div class="mb-2">
-                <label>Kana</label>
-                <input type="text" class="form-control" name="letters[new][kana]">
-            </div>
+            <label>Romaji</label>
+            <input type="text" 
+                   name="letters[new][romaji]"
+                   class="w-full mt-1 p-2 border rounded">
 
-            <div class="mb-2">
-                <label>Gambar</label>
-                <input type="file" class="form-control" name="letters[new][image]">
-            </div>
+            <label class="mt-2 block">Kana</label>
+            <input type="text" 
+                   name="letters[new][kana]"
+                   class="w-full mt-1 p-2 border rounded">
 
-            <div class="mb-2">
-                <label>Audio</label>
-                <input type="file" class="form-control" name="letters[new][audio]">
-            </div>
+            <label class="mt-2 block">Gambar</label>
+            <input type="file" 
+                   name="letters[new][image]"
+                   class="w-full mt-1 p-2 border rounded">
 
+            <label class="mt-2 block">Audio</label>
+            <input type="file" 
+                   name="letters[new][audio]"
+                   class="w-full mt-1 p-2 border rounded">
         </div>
 
-        <button class="btn btn-success mt-4">Update Level</button>
+
+        {{-- SUBMIT --}}
+        <button class="mt-6 px-6 py-3 bg-green-600 text-white rounded shadow hover:bg-green-700">
+            Update Level
+        </button>
     </form>
 
+</div>
 @endsection

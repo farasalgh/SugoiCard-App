@@ -53,11 +53,12 @@ class AdminLevelController extends Controller
 
                 // === Upload gambar huruf ===
                 $letterImageName = $letterData['romaji'] . "." . $letterData['image']->getClientOriginalExtension();
-                $letterImagePath = $letterData['image']->storeAs('letters', $letterImageName, 'public');
+                $letterImagePath = $letterData['image']->storeAs('images/letters', $letterImageName, 'public');
 
                 // === Upload audio huruf ===
                 $letterAudioName = $letterData['romaji'] . "." . $letterData['audio']->getClientOriginalExtension();
-                $letterAudioPath = $letterData['audio']->storeAs('letters', $letterAudioName, 'public');
+                $letterAudioPath = $letterData['audio']->storeAs('audio/letters', $letterAudioName, 'public');
+
 
                 // 2. Create LETTER
                 $letter = Letter::create([
@@ -85,11 +86,12 @@ class AdminLevelController extends Controller
 
                     // Upload gambar kata
                     $wordImgName = $wordData['romaji'] . "." . $wordData['image']->getClientOriginalExtension();
-                    $wordImgPath = $wordData['image']->storeAs('words', $wordImgName, 'public');
+                    $wordImgPath = $wordData['image']->storeAs('images/words', $wordImgName, 'public');
 
                     // Upload audio kata
                     $wordAudioName = $wordData['romaji'] . "." . $wordData['audio']->getClientOriginalExtension();
-                    $wordAudioPath = $wordData['audio']->storeAs('words', $wordAudioName, 'public');
+                    $wordAudioPath = $wordData['audio']->storeAs('audio/words', $wordAudioName, 'public');
+
 
                     LessonWord::create([
                         "lesson_id" => $lesson->id,
@@ -122,172 +124,204 @@ class AdminLevelController extends Controller
     }
 
 
-  public function update(Request $request, $id)
-{
-    $level = Level::findOrFail($id);
+    public function update(Request $request, $id)
+    {
+        $level = Level::findOrFail($id);
 
-    DB::beginTransaction();
+        DB::beginTransaction();
 
-    try {
+        try {
 
-        // Update basic info level
-        $level->update([
-            'name' => $request->name,
-            'order' => $request->order
-        ]);
+            // ==================================
+            // UPDATE LEVEL
+            // ==================================
+            $level->update([
+                'name' => $request->name,
+                'order' => $request->order
+            ]);
 
-        // ==========================
-        // LOOP SEMUA HURUF
-        // ==========================
-        foreach ($request->letters as $letterId => $letterData) {
+            // ==================================
+            // LOOP SEMUA HURUF (LETTER)
+            // ==================================
+            foreach ($request->letters as $letterId => $letterData) {
 
-            // ==========================
-            // UPDATE LETTER LAMA
-            // ==========================
-            if (is_numeric($letterId)) {
+                // ======================================================
+                // 1. UPDATE EXISTING LETTER
+                // ======================================================
+                if (is_numeric($letterId)) {
 
-                $letter = Letter::find($letterId);
+                    $letter = Letter::findOrFail($letterId);
 
-                // ganti gambar jika ada
-                if ($request->hasFile("letters.$letterId.image")) {
-                    $img = $request->file("letters.$letterId.image");
-                    $imgPath = $img->storeAs("letters", $letter->romaji . "." . $img->getClientOriginalExtension(), "public");
-                    $letter->image_path = "storage/" . $imgPath;
+                    // ========== UPDATE IMAGE ==========
+                    if ($request->hasFile("letters.$letterId.image")) {
+                        $img = $request->file("letters.$letterId.image");
+                        $path = $img->storeAs(
+                            "images/letters",
+                            $letter->romaji . "." . $img->getClientOriginalExtension(),
+                            "public"
+                        );
+                        $letter->image_path = "storage/" . $path;
+                    }
+
+                    // ========== UPDATE AUDIO ==========
+                    if ($request->hasFile("letters.$letterId.audio")) {
+                        $aud = $request->file("letters.$letterId.audio");
+                        $path = $aud->storeAs(
+                            "audio/letters",
+                            $letter->romaji . "." . $aud->getClientOriginalExtension(),
+                            "public"
+                        );
+                        $letter->audio_path = "storage/" . $path;
+                    }
+
+                    // UPDATE TEXT FIELD
+                    $letter->kana = $letterData['kana'];
+                    $letter->save();
+
+                    // UPDATE LESSON (title + image)
+                    $lesson = $letter->lesson;
+                    if ($lesson) {
+                        $lesson->title = strtoupper($letterData['romaji']);
+
+                        // kalau gambar huruf diupdate, gunakan untuk cover lesson
+                        if ($letter->image_path) {
+                            $lesson->image = $letter->image_path;
+                        }
+
+                        $lesson->save();
+                    }
                 }
 
-                // ganti audio jika ada
-                if ($request->hasFile("letters.$letterId.audio")) {
-                    $aud = $request->file("letters.$letterId.audio");
-                    $audPath = $aud->storeAs("letters", $letter->romaji . "." . $aud->getClientOriginalExtension(), "public");
-                    $letter->audio_path = "storage/" . $audPath;
+                // ======================================================
+                // 2. CREATE NEW LETTER
+                // ======================================================
+                else {
+
+                    $img = $request->file("letters.$letterId.image") ?? null;
+                    $aud = $request->file("letters.$letterId.audio") ?? null;
+
+                    $imgPath = null;
+                    $audPath = null;
+
+                    if ($img) {
+                        $imgPath = $img->storeAs(
+                            "images/letters",
+                            $letterData['romaji'] . "." . $img->getClientOriginalExtension(),
+                            "public"
+                        );
+                    }
+
+                    if ($aud) {
+                        $audPath = $aud->storeAs(
+                            "audio/letters",
+                            $letterData['romaji'] . "." . $aud->getClientOriginalExtension(),
+                            "public"
+                        );
+                    }
+
+                    $letter = Letter::create([
+                        "romaji" => $letterData['romaji'],
+                        "kana" => $letterData['kana'],
+                        "image_path" => $imgPath ? "storage/" . $imgPath : null,
+                        "audio_path" => $audPath ? "storage/" . $audPath : null,
+                    ]);
+
+                    // BUAT LESSON UNTUK LETTER BARU
+                    $lesson = Lesson::create([
+                        "level_id" => $level->id,
+                        "title" => strtoupper($letterData['romaji']),
+                        "image" => $imgPath ? "storage/" . $imgPath : null,
+                    ]);
                 }
 
-                // update text field
-                $letter->kana = $letterData['kana'];
-                $letter->save();
+                // ======================================================
+                // 3. UPDATE / ADD WORDS
+                // ======================================================
+                if (isset($letterData['words'])) {
+                    foreach ($letterData['words'] as $wordId => $wordData) {
 
-                // update lesson title
-                $lesson = $letter->lesson;
-                if ($lesson) {
-                    $lesson->title = strtoupper($letterData['romaji']);
-                    $lesson->save();
-                }
-            }
+                        // ------------------------------------------
+                        // UPDATE WORD EXISTING
+                        // ------------------------------------------
+                        if (is_numeric($wordId)) {
 
-            // ==========================
-            // TAMBAH HURUF BARU
-            // ==========================
-            else {
+                            $word = LessonWord::findOrFail($wordId);
 
-                $new = $letterData;
-
-                // Ambil file aman
-                $img = $request->file("letters.$letterId.image") ?? null;
-                $aud = $request->file("letters.$letterId.audio") ?? null;
-
-                $imgPath = null;
-                $audPath = null;
-
-                if ($img) {
-                    $imgPath = $img->storeAs("letters", $new['romaji'] . "." . $img->getClientOriginalExtension(), "public");
-                }
-
-                if ($aud) {
-                    $audPath = $aud->storeAs("letters", $new['romaji'] . "." . $aud->getClientOriginalExtension(), "public");
-                }
-
-                // Buat letter
-                $letter = Letter::create([
-                    "romaji" => $new['romaji'],
-                    "kana" => $new['kana'],
-                    "image_path" => $imgPath ? "storage/" . $imgPath : null,
-                    "audio_path" => $audPath ? "storage/" . $audPath : null,
-                ]);
-
-                // Buat lesson
-                Lesson::create([
-                    "level_id" => $level->id,
-                    "title" => strtoupper($new['romaji']),
-                    "image" => $imgPath ? "storage/" . $imgPath : null,
-                ]);
-            }
-
-            // ==========================
-            // UPDATE & TAMBAH KATA
-            // ==========================
-            if (isset($letterData['words'])) {
-                foreach ($letterData['words'] as $wordId => $wordData) {
-
-                    // ***********************
-                    // UPDATE KATA LAMA
-                    // ***********************
-                    if (is_numeric($wordId)) {
-
-                        $word = LessonWord::find($wordId);
-
-                        if (isset($wordData['romaji']))
                             $word->word_romaji = $wordData['romaji'];
+                            $word->word_kana = $wordData['kana'];
+                            $word->meaning = $wordData['meaning'];
 
-                        $word->word_kana = $wordData['kana'] ?? $word->word_kana;
-                        $word->meaning = $wordData['meaning'] ?? $word->meaning;
+                            // UPDATE GAMBAR
+                            if ($request->hasFile("letters.$letterId.words.$wordId.image")) {
+                                $img = $request->file("letters.$letterId.words.$wordId.image");
+                                $path = $img->storeAs(
+                                    "images/words",
+                                    $word->word_romaji . "." . $img->getClientOriginalExtension(),
+                                    "public"
+                                );
+                                $word->image = "storage/" . $path;
+                            }
 
-                        // ganti gambar jika ada
-                        if ($request->hasFile("letters.$letterId.words.$wordId.image")) {
-                            $img = $request->file("letters.$letterId.words.$wordId.image");
-                            $path = $img->storeAs("words", $word->word_romaji . "." . $img->getClientOriginalExtension(), "public");
-                            $word->image = "storage/" . $path;
+                            // UPDATE AUDIO
+                            if ($request->hasFile("letters.$letterId.words.$wordId.audio")) {
+                                $aud = $request->file("letters.$letterId.words.$wordId.audio");
+                                $path = $aud->storeAs(
+                                    "audio/words",
+                                    $word->word_romaji . "." . $aud->getClientOriginalExtension(),
+                                    "public"
+                                );
+                                $word->audio = "storage/" . $path;
+                            }
+
+                            $word->save();
                         }
 
-                        // ganti audio jika ada
-                        if ($request->hasFile("letters.$letterId.words.$wordId.audio")) {
-                            $aud = $request->file("letters.$letterId.words.$wordId.audio");
-                            $path = $aud->storeAs("words", $word->word_romaji . "." . $aud->getClientOriginalExtension(), "public");
-                            $word->audio = "storage/" . $path;
+                        // ------------------------------------------
+                        // CREATE NEW WORD
+                        // ------------------------------------------
+                        else {
+
+                            $img = $request->file("letters.$letterId.words.$wordId.image") ?? null;
+                            $aud = $request->file("letters.$letterId.words.$wordId.audio") ?? null;
+
+                            $imgPath = null;
+                            $audPath = null;
+
+                            if ($img) {
+                                $imgPath = $img->storeAs(
+                                    "images/words",
+                                    $wordData['romaji'] . "." . $img->getClientOriginalExtension(),
+                                    "public"
+                                );
+                            }
+
+                            if ($aud) {
+                                $audPath = $aud->storeAs(
+                                    "audio/words",
+                                    $wordData['romaji'] . "." . $aud->getClientOriginalExtension(),
+                                    "public"
+                                );
+                            }
+
+                            LessonWord::create([
+                                "lesson_id" => $letter->lesson->id,
+                                "word_romaji" => $wordData['romaji'],
+                                "word_kana" => $wordData['kana'],
+                                "meaning" => $wordData['meaning'],
+                                "image" => $imgPath ? "storage/" . $imgPath : null,
+                                "audio" => $audPath ? "storage/" . $audPath : null,
+                            ]);
                         }
-
-                        $word->save();
-                    }
-
-                    // ***********************
-                    // TAMBAH KATA BARU
-                    // ***********************
-                    else {
-
-                        $img = $request->file("letters.$letterId.words.$wordId.image") ?? null;
-                        $aud = $request->file("letters.$letterId.words.$wordId.audio") ?? null;
-
-                        $imgPath = null;
-                        $audPath = null;
-
-                        if ($img) {
-                            $imgPath = $img->storeAs("words", $wordData['romaji'] . "." . $img->getClientOriginalExtension(), "public");
-                        }
-
-                        if ($aud) {
-                            $audPath = $aud->storeAs("words", $wordData['romaji'] . "." . $aud->getClientOriginalExtension(), "public");
-                        }
-
-                        LessonWord::create([
-                            "lesson_id" => $letter->lesson->id,
-                            "word_romaji" => $wordData['romaji'],
-                            "word_kana" => $wordData['kana'],
-                            "meaning" => $wordData['meaning'],
-                            "image" => $imgPath ? "storage/" . $imgPath : null,
-                            "audio" => $audPath ? "storage/" . $audPath : null,
-                        ]);
                     }
                 }
             }
+
+            DB::commit();
+            return redirect()->back()->with('success', 'Level berhasil diperbarui!');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', $e->getMessage());
         }
-
-        DB::commit();
-        return redirect()->back()->with('success', 'Level berhasil diperbarui!');
-
-    } catch (\Exception $e) {
-        DB::rollBack();
-        return back()->with('error', $e->getMessage());
     }
-}
-
-
 }
